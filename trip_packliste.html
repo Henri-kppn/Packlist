@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Einsatzkommando Packliste</title>
+  <style>
+    :root {
+      --bg: #080b12; --card: #121826; --text: #f8fafc; --muted: #94a3b8;
+      --line: rgba(255,255,255,0.12); --accent: #facc15; --green: #22c55e; --red: #ef4444;
+      --shadow: 0 20px 60px rgba(0,0,0,0.35); --radius: 24px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 15% 10%, rgba(56,189,248,0.16), transparent 28%),
+                  radial-gradient(circle at 85% 20%, rgba(250,204,21,0.13), transparent 25%),
+                  linear-gradient(180deg, #070a10 0%, #0b1020 100%);
+      color: var(--text); min-height: 100vh;
+    }
+    .wrap { width: min(920px, 100%); margin: 0 auto; padding: 26px 16px 60px; }
+    .hero { text-align: center; padding: 28px 10px 18px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px; border: 1px solid var(--line);
+      border-radius: 999px; background: rgba(255,255,255,0.06); color: var(--muted);
+      font-size: 13px; font-weight: 700; letter-spacing: .02em; margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: clamp(32px, 7vw, 64px); letter-spacing: -0.06em; line-height: 0.95; }
+    .subtitle { color: var(--muted); margin: 16px auto 0; max-width: 620px; font-size: 16px; line-height: 1.55; }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.075), rgba(255,255,255,0.045));
+      border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 22px; backdrop-filter: blur(10px);
+    }
+    .questionTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .step { color: var(--accent); font-weight: 900; letter-spacing: .08em; font-size: 13px; text-transform: uppercase; }
+    .progressDots { display: flex; gap: 7px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.18); }
+    .dot.done { background: var(--green); } .dot.active { background: var(--accent); }
+    .question { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.25; margin: 0 0 18px; }
+    .hint { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+    .answerRow { display: flex; gap: 10px; flex-wrap: wrap; }
+    input {
+      flex: 1; min-width: 220px; border: 1px solid var(--line); background: rgba(255,255,255,0.08);
+      color: var(--text); border-radius: 16px; padding: 14px 15px; font-size: 16px; outline: none;
+    }
+    input:focus { border-color: rgba(250,204,21,0.6); box-shadow: 0 0 0 4px rgba(250,204,21,0.09); }
+    button {
+      border: 0; cursor: pointer; border-radius: 16px; padding: 14px 17px; font-weight: 900;
+      font-size: 15px; color: #0f172a; background: var(--accent);
+    }
+    button.secondary { background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--line); }
+    .message { margin-top: 14px; min-height: 24px; font-weight: 800; }
+    .message.good { color: var(--green); } .message.bad { color: var(--red); }
+    .hidden { display: none !important; }
+    .unlocked { text-align: center; margin-bottom: 20px; }
+    .unlocked h2 { font-size: clamp(28px, 6vw, 46px); margin: 0 0 10px; letter-spacing: -0.05em; }
+    .warning {
+      background: rgba(250,204,21,0.11); border: 1px solid rgba(250,204,21,0.35); color: #fde68a;
+      padding: 14px 16px; border-radius: 18px; margin: 18px 0; font-weight: 800;
+    }
+    .stats { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .bar { width: 100%; height: 12px; background: rgba(255,255,255,0.09); border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
+    .barFill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width .25s ease; }
+    .checklist { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .checkItem {
+      display: flex; gap: 10px; align-items: flex-start; padding: 13px; border: 1px solid var(--line);
+      background: rgba(255,255,255,0.055); border-radius: 16px; cursor: pointer; user-select: none; min-height: 52px;
+    }
+    .checkItem input { min-width: 0; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); flex: 0 0 auto; }
+    .checkItem span { line-height: 1.35; }
+    .checkItem.done span { text-decoration: line-through; color: var(--muted); }
+    .footerNote { margin-top: 20px; color: var(--muted); text-align: center; font-weight: 800; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
+    .smallText { color: var(--muted); font-size: 13px; text-align: center; margin-top: 14px; }
+    @media (max-width: 700px) {
+      .card { padding: 18px; } .checklist { grid-template-columns: 1fr; }
+      .answerRow { flex-direction: column; } button { width: 100%; } input { min-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <div class="badge">🕵️‍♂️ Streng geheime Einsatzakte</div>
+      <h1>Packliste gesperrt.</h1>
+      <p class="subtitle">Drei Fragen. Keine Diskussion. Erst danach gibt es die Infos, die ihr wirklich braucht. Das Ziel bleibt geheim.</p>
+    </section>
+
+    <section id="quizCard" class="card">
+      <div class="questionTop">
+        <div class="step" id="stepLabel">Frage 1 von 3</div>
+        <div class="progressDots">
+          <div class="dot active" id="dot0"></div><div class="dot" id="dot1"></div><div class="dot" id="dot2"></div>
+        </div>
+      </div>
+      <p class="question" id="questionText"></p>
+      <p class="hint" id="hintText"></p>
+      <div class="answerRow">
+        <input id="answerInput" type="text" placeholder="Antwort eintippen..." autocomplete="off" />
+        <button onclick="checkAnswer()">Antwort prüfen</button>
+      </div>
+      <div id="message" class="message"></div>
+      <div class="actions"><button class="secondary" onclick="resetQuiz()">Rätsel zurücksetzen</button></div>
+    </section>
+
+    <section id="packCard" class="card hidden">
+      <div class="unlocked">
+        <div class="badge">✅ Zugriff erlaubt</div>
+        <h2>Freigeschaltet.</h2>
+        <p class="subtitle">Packliste für das Einsatzkommando.</p>
+      </div>
+      <div class="warning">Wichtig: Nur Handgepäckgröße. Kein großer Koffer. Wir haben begrenzt Platz.</div>
+      <div class="stats">
+        <strong id="progressText">0 von 0 Punkten gepackt</strong>
+        <button class="secondary" onclick="resetChecklist()">Packliste zurücksetzen</button>
+      </div>
+      <div class="bar"><div class="barFill" id="barFill"></div></div>
+      <div class="checklist" id="checklist"></div>
+      <p class="footerNote">Wer mehr als Handgepäck mitnimmt, darf laufen.</p>
+      <div class="actions"><button class="secondary" onclick="resetQuiz()">Rätsel zurücksetzen</button></div>
+      <p class="smallText">Tipp: Der Haken-Stand bleibt auf diesem Gerät gespeichert.</p>
+    </section>
+  </main>
+
+  <script>
+    const QUIZ_KEY = "jungsurlaub_quiz_unlocked_v1";
+    const STEP_KEY = "jungsurlaub_quiz_step_v1";
+    const CHECK_KEY = "jungsurlaub_packliste_checks_v1";
+
+    const questions = [
+      {
+        question: "Wenn man von Deutschland aus Richtung Osteuropa fährt und Prag ein naheliegender Gedanke wäre: Welches Land fällt einem da zuerst ein?",
+        hint: "Kleiner Tipp: Bier können die da angeblich auch.",
+        answers: ["tschechien", "czech republic", "czechia", "cz", "tschechei"],
+        success: "Interessant. Könnte eine Spur sein… oder auch nicht.",
+        fail: "Geografie sechs, setzen. Denk an Prag."
+      },
+      {
+        question: "Was braucht man für eine stabile Daydrinking-Tour auf zwei Rädern?",
+        hint: "Ohne das Ding wird aus der Tour ein Wandertag.",
+        answers: ["fahrrad", "fahrräder", "bike", "bikes", "rad", "räder", "raeder"],
+        success: "Richtig. Mobilität ist gesichert.",
+        fail: "Falsch. Zu Fuß wird das ein sehr langer Tag."
+      },
+      {
+        question: "8 Jungs fahren los. Jeder trinkt am ersten Abend 3 Bier. Am zweiten Tag trinken alle zusammen doppelt so viel wie am ersten Abend. Am dritten Tag fällt einer aus und die restlichen 7 trinken jeweils 4 Bier. Zusätzlich gehen über das Wochenende 6 Bier durch schlechte Planung verloren. Wie viele Bier wurden insgesamt benötigt?",
+        hint: "Taschenrechner ist erlaubt. Kopfrechnen wäre unnötig heldenhaft.",
+        answers: ["106"],
+        success: "Richtig. Die Grundversorgung ist verstanden.",
+        fail: "Mathe war wohl auch eher ein Nebenfach. Taschenrechner erlaubt."
+      }
+    ];
+
+    const items = [
+      "Rucksack oder kleine Reisetasche in Handgepäckgröße",
+      "3–4 Boxershorts",
+      "3–4 Paar Socken",
+      "2–3 T-Shirts",
+      "1 Hoodie oder Pullover",
+      "1 lange Hose",
+      "1 kurze Hose",
+      "Badehose",
+      "Handtuch",
+      "Schlafsachen",
+      "Sneaker",
+      "Badelatschen",
+      "Zahnbürste",
+      "Deo",
+      "Shampoo / Duschgel in kleiner Größe",
+      "Sonnenbrille",
+      "Sonnencreme",
+      "Handy-Ladekabel",
+      "Powerbank",
+      "Ausweis oder Reisepass",
+      "Krankenversichertenkarte",
+      "Medikamente falls nötig",
+      "PK-Trikot"
+    ];
+
+    let currentStep = Number(localStorage.getItem(STEP_KEY) || "0");
+
+    function normalize(value) {
+      return value.trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function isUnlocked() {
+      return localStorage.getItem(QUIZ_KEY) === "true";
+    }
+
+    function init() {
+      if (isUnlocked()) {
+        showPacklist();
+      } else {
+        showQuiz();
+      }
+
+      document.getElementById("answerInput").addEventListener("keydown", function(event) {
+        if (event.key === "Enter") checkAnswer();
+      });
+    }
+
+    function showQuiz() {
+      document.getElementById("quizCard").classList.remove("hidden");
+      document.getElementById("packCard").classList.add("hidden");
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      currentStep = Math.max(0, Math.min(currentStep, questions.length - 1));
+      const q = questions[currentStep];
+
+      document.getElementById("stepLabel").textContent = "Frage " + (currentStep + 1) + " von 3";
+      document.getElementById("questionText").textContent = q.question;
+      document.getElementById("hintText").textContent = q.hint;
+      document.getElementById("answerInput").value = "";
+      document.getElementById("message").textContent = "";
+      document.getElementById("message").className = "message";
+
+      for (let i = 0; i < 3; i++) {
+        const dot = document.getElementById("dot" + i);
+        dot.className = "dot";
+        if (i < currentStep) dot.classList.add("done");
+        if (i === currentStep) dot.classList.add("active");
+      }
+
+      setTimeout(function(){ document.getElementById("answerInput").focus(); }, 50);
+    }
+
+    function checkAnswer() {
+      const input = normalize(document.getElementById("answerInput").value);
+      const q = questions[currentStep];
+      const message = document.getElementById("message");
+
+      if (q.answers.includes(input)) {
+        message.textContent = q.success;
+        message.className = "message good";
+
+        setTimeout(function() {
+          if (currentStep < questions.length - 1) {
+            currentStep++;
+            localStorage.setItem(STEP_KEY, String(currentStep));
+            renderQuestion();
+          } else {
+            localStorage.setItem(QUIZ_KEY, "true");
+            localStorage.setItem(STEP_KEY, "3");
+            showPacklist();
+          }
+        }, 850);
+      } else {
+        message.textContent = q.fail;
+        message.className = "message bad";
+      }
+    }
+
+    function showPacklist() {
+      document.getElementById("quizCard").classList.add("hidden");
+      document.getElementById("packCard").classList.remove("hidden");
+      renderChecklist();
+    }
+
+    function getChecks() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CHECK_KEY) || "{}");
+        return saved && typeof saved === "object" ? saved : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveChecks(checks) {
+      localStorage.setItem(CHECK_KEY, JSON.stringify(checks));
+    }
+
+    function renderChecklist() {
+      const checks = getChecks();
+      const list = document.getElementById("checklist");
+
+      list.innerHTML = items.map(function(item, index) {
+        const checked = checks[index] === true;
+        return '<label class="checkItem ' + (checked ? "done" : "") + '">' +
+          '<input type="checkbox" ' + (checked ? "checked" : "") + ' onchange="toggleItem(' + index + ', this.checked)" />' +
+          '<span>' + item + '</span></label>';
+      }).join("");
+
+      updateProgress();
+    }
+
+    function toggleItem(index, checked) {
+      const checks = getChecks();
+      checks[index] = checked;
+      saveChecks(checks);
+      renderChecklist();
+    }
+
+    function updateProgress() {
+      const checks = getChecks();
+      const done = items.filter(function(_, index) { return checks[index] === true; }).length;
+      const total = items.length;
+      const percent = total ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById("progressText").textContent = done + " von " + total + " Punkten gepackt";
+      document.getElementById("barFill").style.width = percent + "%";
+    }
+
+    function resetChecklist() {
+      if (confirm("Packliste wirklich zurücksetzen?")) {
+        localStorage.removeItem(CHECK_KEY);
+        renderChecklist();
+      }
+    }
+
+    function resetQuiz() {
+      if (confirm("Rätsel wirklich zurücksetzen?")) {
+        localStorage.removeItem(QUIZ_KEY);
+        localStorage.removeItem(STEP_KEY);
+        currentStep = 0;
+        showQuiz();
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
